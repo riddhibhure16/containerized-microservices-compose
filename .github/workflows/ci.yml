@@ -14,7 +14,7 @@ jobs:
       - name: Build all images
         run: docker compose build
       - name: Trivy scan (api image)
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@0.28.0
         with:
           image-ref: containerized-microservices-compose-api:latest
           severity: HIGH,CRITICAL
