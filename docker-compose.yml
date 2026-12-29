@@ -1,0 +1,54 @@
+services:
+  nginx:
+    build: ./nginx
+    ports: ["8088:80"]
+    depends_on:
+      web: {condition: service_healthy}
+      api: {condition: service_healthy}
+    networks: [frontend, backend]
+    restart: unless-stopped
+    deploy: {resources: {limits: {cpus: "0.50", memory: 128M}}}
+  web:
+    build: ./services/web
+    environment: {API_URL: "http://api:8000", PORT: "8080"}
+    depends_on:
+      api: {condition: service_healthy}
+    networks: [frontend, backend]
+    restart: unless-stopped
+    deploy: {resources: {limits: {cpus: "0.50", memory: 256M}}}
+  api:
+    build: ./services/api
+    environment: {REDIS_HOST: redis, REDIS_PORT: "6379", PORT: "8000"}
+    depends_on:
+      redis: {condition: service_healthy}
+    networks: [backend]
+    restart: unless-stopped
+    deploy: {resources: {limits: {cpus: "0.50", memory: 256M}}}
+  worker:
+    build: ./services/worker
+    environment: {REDIS_HOST: redis, REDIS_PORT: "6379"}
+    depends_on:
+      redis: {condition: service_healthy}
+    networks: [backend]
+    restart: unless-stopped
+    volumes: [worker-logs:/tmp]
+    deploy: {resources: {limits: {cpus: "0.50", memory: 256M}}}
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redis-data:/data]
+    networks: [backend]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    deploy: {resources: {limits: {cpus: "0.50", memory: 256M}}}
+networks:
+  frontend:
+  backend:
+    internal: false
+volumes:
+  redis-data:
+  worker-logs:
