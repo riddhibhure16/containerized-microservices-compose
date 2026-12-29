@@ -1,0 +1,22 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate compose
+        run: docker compose config -q
+      - name: Build all images
+        run: docker compose build
+      - name: Trivy scan (api image)
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: containerized-microservices-compose-api:latest
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
